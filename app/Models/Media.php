@@ -11,7 +11,15 @@ class Media extends Model
     public const MELANCHOLY_GENRES  = ['drama', 'romance', 'slice of life', 'psychological', 'tragedy'];
     public const BINGE_MAX_UNITS    = 24;
 
-    protected $fillable = ['title', 'category', 'genres', 'rating', 'synopsis', 'unit_count'];
+    protected $fillable = [
+        'title',
+        'category',
+        'genres',
+        'rating',
+        'synopsis',
+        'unit_count',
+        'thumbnail_path',
+    ];
 
     protected $casts = [
         'genres' => 'array',
@@ -38,6 +46,6 @@ class Media extends Model
 
     public function users()
     {
-        return $this->belongsToMany(user::class);
+        return $this->belongsToMany(User::class);
     }
 }

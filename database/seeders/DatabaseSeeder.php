@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             User::create($user + ['password' => 'password']);
         }
 
+        $this->call(CreatorSeeder::class);
         $this->call(MediaSeeder::class);
     }
 }

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlipPlay - Koleksi Media</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="brand">FlipPlay</a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="creator.html" id="creator-studio-menu" class="hidden">Creator Studio</a>
+            <a href="login.html" id="nav-login">Login</a>
+            <a href="register.html" id="nav-register" class="btn-nav-primary">Register</a>
+            <button id="nav-logout" class="hidden">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <div>
+                <h1>Koleksi FlipPlay</h1>
+                <p>Menampilkan seluruh konten media dari REST API.</p>
+            </div>
+            <button id="refresh-btn" class="btn-refresh">Refresh</button>
+        </div>
+
+        <p id="status-message" class="status-msg"></p>
+        <div id="media-list" class="grid"></div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        async function loadMedia() {
+            const listEl = document.getElementById('media-list');
+            const statusEl = document.getElementById('status-message');
+            const thumbField = window.APP_CONFIG?.THUMBNAIL_FIELD || 'thumbnail_url';
+
+            statusEl.textContent = 'Memuat data...';
+            listEl.innerHTML = '';
+
+            try {
+                const result = await apiFetch('/media');
+                statusEl.textContent = '';
+
+                if (!result.data || result.data.length === 0) {
+                    statusEl.textContent = 'Belum ada konten media.';
+                    return;
+                }
+
+                listEl.innerHTML = result.data.map(item => {
+                    const genresText = Array.isArray(item.genres)
+                        ? item.genres.join(' • ')
+                        : (item.genres || '-');
+                    const imgUrl = item[thumbField];
+                    console.log('Thumbnail URL:', item); // Debugging line to check the thumbnail URL
+
+                    return `
+                        <article class="media-card">
+                            ${imgUrl
+                                ? `<img src="${imgUrl}" alt="${item.title}" loading="lazy" onerror="this.outerHTML='<div class=&quot;no-img&quot;>Gambar gagal dimuat</div>'">`
+                                : `<div class="no-img">Belum ada thumbnail</div>`
+                            }
+                            <div class="media-card-body">
+                                <div class="media-meta">
+                                    <span class="badge-category">${item.category || 'Media'}</span>
+                                    <span class="rating">&#9733; ${item.rating ?? '-'}</span>
+                                </div>
+                                <h3>${item.title}</h3>
+                                <p class="media-genres">${genresText}</p>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+            } catch (error) {
+                statusEl.textContent = `Gagal memuat data: ${error.message}`;
+            }
+        }
+
+        document.getElementById('refresh-btn').addEventListener('click', loadMedia);
+
+        renderNavigation();
+        loadMedia();
+    </script>
+</body>
+</html>

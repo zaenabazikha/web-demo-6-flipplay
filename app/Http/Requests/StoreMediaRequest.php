@@ -24,6 +24,7 @@ class StoreMediaRequest extends FormRequest
             'rating'     => ['nullable', 'numeric', 'between:0,10'],
             'synopsis'   => ['nullable', 'string'],
             'unit_count' => ['nullable', 'integer', 'min:1'],
+            'thumbnail'  => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ];
     }
 

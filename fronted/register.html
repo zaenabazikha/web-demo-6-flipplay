@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - FlipPlay</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card auth-card">
+            <h2>Daftar Akun FlipPlay</h2>
+            <p id="general-error" class="error-text" style="margin: 0.5rem 0;"></p>
+            <form id="register-form">
+                <div class="form-group">
+                    <label for="name">Nama</label>
+                    <input type="text" id="name" name="name" required>
+                    <span class="error-text" id="error-name"></span>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                    <span class="error-text" id="error-email"></span>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                    <span class="error-text" id="error-password"></span>
+                </div>
+                <div class="form-group">
+                    <label for="password_confirmation">Konfirmasi Password</label>
+                    <input type="password" id="password_confirmation" name="password_confirmation" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Daftar</button>
+            </form>
+            <p style="margin-top: 1rem; font-size: 0.9rem;">
+                Sudah punya akun? <a href="login.html">Login di sini</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script>
+        const form = document.getElementById('register-form');
+        const generalError = document.getElementById('general-error');
+
+        function clearErrors() {
+            generalError.textContent = '';
+            form.querySelectorAll('[id^="error-"]').forEach(el => el.textContent = '');
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            clearErrors();
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Mendaftar...';
+
+            const payload = {
+                name: form.name.value,
+                email: form.email.value,
+                password: form.password.value,
+                password_confirmation: form.password_confirmation.value,
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+
+                const result = await response.json();
+
+                if (response.status === 422 && result.errors) {
+                    Object.entries(result.errors).forEach(([field, messages]) => {
+                        const errEl = document.getElementById(`error-${field}`);
+                        if (errEl) errEl.textContent = messages[0];
+                    });
+                    return;
+                }
+
+                if (!response.ok) {
+                    generalError.textContent = result.message || 'Registrasi gagal.';
+                    return;
+                }
+
+                alert('Registrasi berhasil! Silakan login.');
+                window.location.href = 'login.html';
+            } catch (error) {
+                generalError.textContent = 'Gagal terhubung ke server: ' + error.message;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Daftar';
+            }
+        });
+    </script>
+</body>
+</html>

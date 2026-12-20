@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - FlipPlay</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card auth-card">
+            <h2>Login FlipPlay</h2>
+            <p id="general-error" class="error-text" style="margin: 0.5rem 0;"></p>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                    <span class="error-text" id="error-email"></span>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                    <span class="error-text" id="error-password"></span>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+            </form>
+            <p style="margin-top: 1rem; font-size: 0.9rem;">
+                Belum punya akun? <a href="register.html">Daftar di sini</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script>
+        const form = document.getElementById('login-form');
+        const generalError = document.getElementById('general-error');
+
+        function clearErrors() {
+            generalError.textContent = '';
+            form.querySelectorAll('[id^="error-"]').forEach(el => el.textContent = '');
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            clearErrors();
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Memproses...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: form.email.value,
+                        password: form.password.value,
+                    }),
+                });
+
+                const result = await response.json();
+
+                if (response.status === 422 && result.errors) {
+                    Object.entries(result.errors).forEach(([field, messages]) => {
+                        const errEl = document.getElementById(`error-${field}`);
+                        if (errEl) errEl.textContent = messages[0];
+                    });
+                    return;
+                }
+
+                if (!response.ok) {
+                    generalError.textContent = result.message || 'Email atau password salah.';
+                    return;
+                }
+
+                localStorage.setItem('token', result.token);
+                localStorage.setItem('userRole', result.user.role);
+                window.location.href = 'index.html';
+            } catch (error) {
+                generalError.textContent = 'Gagal terhubung ke server: ' + error.message;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Login';
+            }
+        });
+    </script>
+</body>
+</html>
