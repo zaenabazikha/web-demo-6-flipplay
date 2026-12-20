@@ -44,6 +44,38 @@ class Media extends Model
         });
     }
 
+    public function normalizedThumbnailPath(): ?string
+    {
+        if (blank($this->thumbnail_path)) {
+            return null;
+        }
+
+        $path = trim(str_replace('\\', '/', $this->thumbnail_path));
+
+        if (preg_match('#^(https?://|data:)#i', $path)) {
+            return $path;
+        }
+
+        $path = ltrim($path, '/');
+
+        if (str_starts_with($path, 'public/')) {
+            $path = substr($path, strlen('public/'));
+        }
+
+        if (str_starts_with($path, 'storage/')) {
+            $path = substr($path, strlen('storage/'));
+        }
+
+        return $path !== '' ? $path : null;
+    }
+
+    public function isExternalThumbnail(): bool
+    {
+        $path = $this->normalizedThumbnailPath();
+
+        return $path !== null && preg_match('#^(https?://|data:)#i', $path) === 1;
+    }
+
     public function users()
     {
         return $this->belongsToMany(User::class);

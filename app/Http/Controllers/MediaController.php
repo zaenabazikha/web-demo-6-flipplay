@@ -36,7 +36,7 @@ class MediaController extends Controller
         unset($data['thumbnail']);
 
         if ($request->hasFile('thumbnail')) {
-            $data['thumbnail_path'] = $request->file('thumbnail')->store('thumbnails', 'public');
+            $data['thumbnail_path'] = $this->storeThumbnail($request);
         }
 
         $media = Media::create($data);
@@ -50,10 +50,8 @@ class MediaController extends Controller
         unset($data['thumbnail']);
 
         if ($request->hasFile('thumbnail')) {
-            if ($media->thumbnail_path) {
-                Storage::disk('public')->delete($media->thumbnail_path);
-            }
-            $data['thumbnail_path'] = $request->file('thumbnail')->store('thumbnails', 'public');
+            $this->deleteThumbnail($media);
+            $data['thumbnail_path'] = $this->storeThumbnail($request);
         }
 
         $media->update($data);
@@ -63,12 +61,26 @@ class MediaController extends Controller
 
     public function destroy(Media $media)
     {
-        if ($media->thumbnail_path) {
-            Storage::disk('public')->delete($media->thumbnail_path);
-        }
-
+        $this->deleteThumbnail($media);
         $media->delete();
 
         return response()->json(['message' => 'Media berhasil dihapus']);
+    }
+
+    private function storeThumbnail(StoreMediaRequest $request): string
+    {
+        return $request->file('thumbnail')->store('thumbnails', 'public');
+    }
+
+    private function deleteThumbnail(Media $media): void
+    {
+        if ($media->isExternalThumbnail()) {
+            return;
+        }
+
+        $path = $media->normalizedThumbnailPath();
+        if ($path !== null && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }

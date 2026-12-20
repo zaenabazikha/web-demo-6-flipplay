@@ -37,10 +37,9 @@
         async function loadMedia() {
             const listEl = document.getElementById('media-list');
             const statusEl = document.getElementById('status-message');
-            const thumbField = window.APP_CONFIG?.THUMBNAIL_FIELD || 'thumbnail_url';
 
             statusEl.textContent = 'Memuat data...';
-            listEl.innerHTML = '';
+            listEl.replaceChildren();
 
             try {
                 const result = await apiFetch('/media');
@@ -51,30 +50,11 @@
                     return;
                 }
 
-                listEl.innerHTML = result.data.map(item => {
-                    const genresText = Array.isArray(item.genres)
-                        ? item.genres.join(' • ')
-                        : (item.genres || '-');
-                    const imgUrl = item[thumbField];
-                    console.log('Thumbnail URL:', item); // Debugging line to check the thumbnail URL
-
-                    return `
-                        <article class="media-card">
-                            ${imgUrl
-                                ? `<img src="${imgUrl}" alt="${item.title}" loading="lazy" onerror="this.outerHTML='<div class=&quot;no-img&quot;>Gambar gagal dimuat</div>'">`
-                                : `<div class="no-img">Belum ada thumbnail</div>`
-                            }
-                            <div class="media-card-body">
-                                <div class="media-meta">
-                                    <span class="badge-category">${item.category || 'Media'}</span>
-                                    <span class="rating">&#9733; ${item.rating ?? '-'}</span>
-                                </div>
-                                <h3>${item.title}</h3>
-                                <p class="media-genres">${genresText}</p>
-                            </div>
-                        </article>
-                    `;
-                }).join('');
+                const fragment = document.createDocumentFragment();
+                result.data.forEach(item => {
+                    fragment.appendChild(buildMediaCard(item));
+                });
+                listEl.appendChild(fragment);
             } catch (error) {
                 statusEl.textContent = `Gagal memuat data: ${error.message}`;
             }

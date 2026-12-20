@@ -117,10 +117,9 @@
         async function loadMedia() {
             const listEl = document.getElementById('media-list');
             const statusEl = document.getElementById('status-message');
-            const thumbField = window.APP_CONFIG?.THUMBNAIL_FIELD || 'thumbnail_url';
 
             statusEl.textContent = 'Memuat data...';
-            listEl.innerHTML = '';
+            listEl.replaceChildren();
 
             try {
                 const result = await apiFetch('/media');
@@ -132,29 +131,29 @@
                     return;
                 }
 
-                listEl.innerHTML = mediaCache.map(item => {
-                    const imgUrl = item[thumbField];
-                    return `
-                        <article class="media-card">
-                            ${imgUrl
-                                ? `<img src="${imgUrl}" alt="${item.title}" loading="lazy" onerror="this.outerHTML='<div class=&quot;no-img&quot;>${item.title}<span>Gambar gagal dimuat</span></div>'">`
-                                : `<div class="no-img">${item.title}<span>Belum ada thumbnail</span></div>`
-                            }
-                            <div class="media-card-body">
-                                <div class="media-meta">
-                                    <span class="badge-category">${item.category || 'Media'}</span>
-                                    <span class="rating">&#9733; ${item.rating ?? '-'}</span>
-                                </div>
-                                <h3>${item.title}</h3>
-                                <p class="media-genres" style="margin-bottom: 1rem;">${item.length || '-'}</p>
-                                <div style="display: flex; gap: 0.5rem;">
-                                    <button class="btn btn-secondary" onclick="startEdit(${item.id})">Edit</button>
-                                    <button class="btn btn-danger" onclick="deleteMedia(${item.id})">Hapus</button>
-                                </div>
-                            </div>
-                        </article>
-                    `;
-                }).join('');
+                const fragment = document.createDocumentFragment();
+                mediaCache.forEach(item => {
+                    fragment.appendChild(
+                        buildMediaCard(item, {
+                            showTitleOnFallback: true,
+                            subtitle: item.length || '-',
+                            subtitleMarginBottom: '1rem',
+                            actions: [
+                                {
+                                    label: 'Edit',
+                                    className: 'btn btn-secondary',
+                                    onClick: () => startEdit(item.id),
+                                },
+                                {
+                                    label: 'Hapus',
+                                    className: 'btn btn-danger',
+                                    onClick: () => deleteMedia(item.id),
+                                },
+                            ],
+                        })
+                    );
+                });
+                listEl.appendChild(fragment);
             } catch (error) {
                 statusEl.textContent = `Gagal memuat data: ${error.message}`;
             }
@@ -175,10 +174,8 @@
             form.rating.value = item.rating ?? '';
             form.synopsis.value = item.synopsis || '';
 
-            if (item.length) {
-                const parts = item.length.split(' ');
-                form.unit_count.value = parts[0] || '';
-            }
+            const parts = item.length ? item.length.split(' ') : [];
+            form.unit_count.value = parts[0] || '';
 
             formTitle.textContent = 'Edit Media';
             submitBtn.textContent = 'Update';
